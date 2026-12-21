@@ -136,11 +136,20 @@ export class Game {
   // promoting logic
   try {
     const promote = this.isPromoting(this.board, move.from, move.to);
+    if (
+      promote &&
+      move.promotion !== "q" &&
+      move.promotion !== "r" &&
+      move.promotion !== "b" &&
+      move.promotion !== "n"
+    ) {
+      return;
+    }
 
     this.board.move({
       from: move.from,
       to: move.to,
-      ...(promote ? { promotion: "q" } : {}),
+      ...(promote ? { promotion: move.promotion } : {}),
     });
   } catch (e) {
     console.error("Error while making move", e);
