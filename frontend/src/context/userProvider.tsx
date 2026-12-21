@@ -85,11 +85,13 @@ export const UserContextProvider = ({ children }: { children: ReactNode }) => {
 useEffect(() => {
   if (!user) return;
 
-  const isProd = import.meta.env.MODE === "production";
+  const wsBaseUrl = import.meta.env.VITE_WS_URL;
+  if (!wsBaseUrl) {
+    console.error("VITE_WS_URL is not configured.");
+    return;
+  }
 
-  const WS_URL = isProd
-    ? `wss://broot-chess-ws.onrender.com?token=${user.token}`
-    : `ws://localhost:8080?token=${user.token}`; // use the actual WS port locally
+  const WS_URL = `${wsBaseUrl}?token=${user.token}`;
 
   const ws = new WebSocket(WS_URL);
 

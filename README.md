@@ -47,6 +47,55 @@ npm run dev
 
 Make sure your backend server is also running (WebSocket + API) on the expected ports.
 
+### Run all services locally
+
+The local environment files are `.env.development.local` in `frontend`, `backend`,
+and `ws`. They are ignored by Git. Each service also has an `.env.example` listing
+its configuration. Vite uses the checked-in `frontend/.env.production` for the
+public production API and WebSocket URLs; do not put credentials in frontend env
+files because `VITE_` values are included in browser builds.
+
+Before starting the backend, set `DATABASE_URL` in `backend/.env.development.local`
+to a **local** PostgreSQL database. The production database URL is intentionally
+not copied into the local configuration. After setting it, generate the Prisma
+client and apply the schema to that local database from `backend`:
+
+```bash
+npx prisma generate
+npx prisma db push
+```
+
+In three terminals, from the repository root, start the services:
+
+```bash
+cd backend
+npm install
+npm run dev
+```
+
+```bash
+cd ws
+npm install
+npm run dev
+```
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+The frontend runs on `http://localhost:5173`, the API on
+`http://localhost:5000`, and the WebSocket server on `ws://localhost:8080`.
+Backend and WebSocket services load `.env.development.local` for `npm run dev`;
+production processes load `.env` plus variables provided by the hosting platform.
+
+Google sign-in is optional for local startup. To use it, create/configure a Google
+OAuth client with `http://localhost:5173` as an authorized JavaScript origin and
+`http://localhost:5000/auth/google/callback` as an authorized redirect URI, then
+fill the Google client ID and secret in the backend local environment file. Guest
+and email login do not require Google OAuth.
+
 ---
 
 ## 📷 Preview

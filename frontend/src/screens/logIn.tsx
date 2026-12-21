@@ -62,12 +62,18 @@ const LogInPage = () => {
   async function handleGuest(e: React.MouseEvent<HTMLElement>) {
     e.preventDefault();
     setLoading(true);
-    const guestInput = await axios.post("/auth/signUpGuest", {
-      name: "Guest123",
-    });
-    setLoading(false);
-    setUser(guestInput.data);
-    console.log("response:", guestInput);
+    try {
+      const guestInput = await axios.post("/auth/signUpGuest", {
+        name: "Guest123",
+      });
+      setUser(guestInput.data);
+      console.log("response:", guestInput);
+    } catch (error) {
+      console.error("Guest login failed:", error);
+      setError("Guest login failed. Check that the local API and database are running.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   async function handleGoogle(e: React.MouseEvent<HTMLElement>) {

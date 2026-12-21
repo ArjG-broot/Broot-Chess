@@ -3,7 +3,7 @@ import { WebSocketServer, WebSocket } from "ws";
 import { GameManager } from "./GameManager";
 import url from "url";
 import jwt from "jsonwebtoken";
-import dotenv from "dotenv";
+import { loadEnvironment } from "./env";
 import { connectionManager } from "./connectionManager";
 import http from "http";
 import { z } from "zod";
@@ -17,9 +17,12 @@ export const ratingSchema = z.object({
 export type Rating = z.infer<typeof ratingSchema>;
 
 
-dotenv.config();
+loadEnvironment();
 
-const JWT_SECRET = process.env.JWT_SECRET || "SECRETKEY";
+const JWT_SECRET = process.env.JWT_SECRET;
+if (!JWT_SECRET) {
+  throw new Error("JWT_SECRET is not configured for the WebSocket server.");
+}
 
 const app = express();
 app.get("/", (_, res:Response) => res.send("WebSocket server up ✅"));

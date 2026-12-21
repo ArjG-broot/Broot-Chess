@@ -1,6 +1,6 @@
 import jwt, { JwtPayload } from "jsonwebtoken";
 import { Request, Response, NextFunction } from "express";
-import dotenv from "dotenv";
+import { loadEnvironment } from "../env";
 
 declare global {
   namespace Express {
@@ -10,7 +10,7 @@ declare global {
   }
 }
 
-dotenv.config();
+loadEnvironment();
 
 const secret = process.env.JWT_SECRET;
 

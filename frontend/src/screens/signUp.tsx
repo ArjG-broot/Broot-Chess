@@ -75,13 +75,19 @@ const SignUpPage = () => {
 
   async function handleGuest(e: React.MouseEvent<HTMLElement>) {
     e.preventDefault();
-    setLoading(true)
-    const guestInput = await axios.post("/auth/signUpGuest", {
-      name: "Guest-" + Math.floor(Math.random() * 100000),
-    });
-    setLoading(false)
-    setUser(guestInput.data);
-    console.log("response:", guestInput);
+    setLoading(true);
+    try {
+      const guestInput = await axios.post("/auth/signUpGuest", {
+        name: "Guest-" + Math.floor(Math.random() * 100000),
+      });
+      setUser(guestInput.data);
+      console.log("response:", guestInput);
+    } catch (error) {
+      console.error("Guest signup failed:", error);
+      displayError("Guest signup failed. Check that the local API and database are running.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   async function handleGoogle(e: React.MouseEvent<HTMLElement>) {

@@ -6,23 +6,43 @@ import { Request } from "express";
 import { v4 as uuidv4 } from "uuid";
 import { Rating, ratingSchema } from "./auth/zodValidation";
 
-export function initPassport() {
+function getGoogleOAuthConfig() {
+  const { GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_CALLBACK_URL, JWT_SECRET } =
+    process.env;
   if (
-    !process.env.GOOGLE_CLIENT_ID ||
-    !process.env.GOOGLE_CLIENT_SECRET ||
-    !process.env.GOOGLE_CALLBACK_URL||
-    !process.env.JWT_SECRET
+    !GOOGLE_CLIENT_ID ||
+    !GOOGLE_CLIENT_SECRET ||
+    !GOOGLE_CALLBACK_URL ||
+    !JWT_SECRET
   ) {
-    throw new Error("Missing env vars for authentication provider");
+    return undefined;
+  }
+  return {
+    clientID: GOOGLE_CLIENT_ID,
+    clientSecret: GOOGLE_CLIENT_SECRET,
+    callbackURL: GOOGLE_CALLBACK_URL,
+  };
+}
+
+export function isGoogleOAuthConfigured() {
+  return getGoogleOAuthConfig() !== undefined;
+}
+
+export function initPassport() {
+  const googleOAuthConfig = getGoogleOAuthConfig();
+  if (!googleOAuthConfig) {
+    console.warn(
+      "Google OAuth is disabled: configure GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_CALLBACK_URL, and JWT_SECRET to enable it."
+    );
+    return;
   }
 
   passport.use(
     new GoogleStrategy(
       {
-        clientID: process.env.GOOGLE_CLIENT_ID,
-        clientSecret: process.env.GOOGLE_CLIENT_SECRET,
-        callbackURL:
-          process.env.GOOGLE_CALLBACK_URL,
+        clientID: googleOAuthConfig.clientID,
+        clientSecret: googleOAuthConfig.clientSecret,
+        callbackURL: googleOAuthConfig.callbackURL,
         passReqToCallback: true,
       },
       async function (

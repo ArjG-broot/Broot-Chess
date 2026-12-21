@@ -3,18 +3,26 @@ import passport from "passport";
 import { v4 as uuidv4 } from "uuid";
 import prisma from "../db";
 import jwt from "jsonwebtoken";
-import dotenv from "dotenv";
 import { verifyToken } from "./verifyToken";
 import bcrypt from "bcrypt";
 import { ratingSchema, Rating } from "./zodValidation";
 import fs from "fs";
+import { loadEnvironment } from "../env";
+import { isGoogleOAuthConfigured } from "../passport";
 
 
-dotenv.config();
+loadEnvironment();
 
 const router = Router();
 const secret = process.env.JWT_SECRET;
 const CLIENT_URL = process.env.CLIENT_URL;
+
+function getClientHomeUrl() {
+  if (!CLIENT_URL) {
+    throw new Error("CLIENT_URL must be configured for OAuth redirects.");
+  }
+  return new URL("/home", CLIENT_URL).toString();
+}
 
 interface UserDetails {
   id: string;
@@ -36,6 +44,17 @@ interface userjwtClaims {
   rating: number;
   token?: string;
   isGuest?: boolean;
+}
+
+function getPublicBackendUrl() {
+  const configuredUrl =
+    process.env.PUBLIC_BACKEND_URL || process.env.GOOGLE_CALLBACK_URL;
+  if (!configuredUrl) {
+    throw new Error(
+      "PUBLIC_BACKEND_URL or GOOGLE_CALLBACK_URL must be configured."
+    );
+  }
+  return new URL(configuredUrl).origin;
 }
 
 function getCookieOptions(): CookieOptions {
@@ -62,7 +81,7 @@ router.post("/signUp", async (req: Request, res: Response) => {
     const bodyData = req.body;
     const randomIndex = Math.floor(Math.random() * 21) + 1; // 1 to 21
     const fileName = `p${randomIndex}.png`;
-    const profileUrl = `http://chessb.arjbroot.com/avatars/${fileName}`;// this create full url for profile pics 
+    const profileUrl = `${getPublicBackendUrl()}/avatars/${fileName}`;
 
     if (!secret) throw new Error("JWT_SECRET not defined");
 
@@ -233,16 +252,32 @@ router.post("/login", async (req: Request, res: Response) => {
 // Google OAuth - login
 router.get(
   "/google",
-  passport.authenticate("google", { scope: ["profile", "email"] })
+  (req, res, next) => {
+    if (!isGoogleOAuthConfigured()) {
+      res.status(503).json({ message: "Google OAuth is not configured." });
+      return;
+    }
+    passport.authenticate("google", { scope: ["profile", "email"] })(
+      req,
+      res,
+      next
+    );
+  }
 );
 
 // Google OAuth - callback
 router.get(
   "/google/callback",
-  passport.authenticate("google", {
-    failureRedirect: "/login/failed",
-    session: false,
-  }),
+  (req, res, next) => {
+    if (!isGoogleOAuthConfigured()) {
+      res.status(503).json({ message: "Google OAuth is not configured." });
+      return;
+    }
+    passport.authenticate("google", {
+      failureRedirect: "/login/failed",
+      session: false,
+    })(req, res, next);
+  },
   (req: Request, res: Response) => {
     const user = req.user as UserDetails;
     console.log("user in backend: ", user);
@@ -263,7 +298,7 @@ router.get(
     console.log(token, "token formed in googlecallback");
 
     res.cookie("token", token, getCookieOptions()); // ✅ updated
-    res.redirect(CLIENT_URL!+"/home");
+    res.redirect(getClientHomeUrl());
   }
 );
 
@@ -273,7 +308,7 @@ router.post("/signUpGuest", async (req: Request, res: Response) => {
   let guestUUID = ("guest-" + uuidv4()).slice(0, 14);
       const randomIndex = Math.floor(Math.random() * 21) + 1; // 1 to 21
     const fileName = `p${randomIndex}.png`;
-    const profileUrl = `http://chessb.arjbroot.com/avatars/${fileName}`;// this create full url for profile pics 
+    const profileUrl = `${getPublicBackendUrl()}/avatars/${fileName}`;
       //  Validate default rating
     const defaultRating: Rating = ratingSchema.parse({
       blitz: 500,

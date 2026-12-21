@@ -2,8 +2,9 @@
 import express from "express";
 import cookieParser from "cookie-parser";
 import cors from "cors";
-import dotenv from "dotenv";
 import passport from "passport";
+import { loadEnvironment } from "./env";
+import prisma from "./db";
 
 import { initPassport } from "./passport"; // contains GoogleStrategy
 import authRoute from "./auth/auth";
@@ -11,8 +12,7 @@ import gameRoute from "./auth/gameData";
 import interactionRoute from "./auth/userInteraction";
 import stockfishRouter from "./auth/stockfish";
 
-// Initialize
-dotenv.config();
+loadEnvironment();
 const app = express();
 const isProd = process.env.NODE_ENV === "production";
 
@@ -22,12 +22,27 @@ app.use(cookieParser());
 
 
 // CORS first
-const allowedOrigins = (process.env.ALLOWED_HOST || "").split(",");
+const allowedOrigins = (process.env.ALLOWED_HOST || "")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
 
 app.use(
   cors({
     origin: function (origin, callback) {
-      if (!origin || allowedOrigins.includes(origin)) {
+      let isLocalDevelopmentOrigin = false;
+      if (process.env.NODE_ENV === "development" && origin) {
+        try {
+          const { hostname, protocol } = new URL(origin);
+          isLocalDevelopmentOrigin =
+            protocol === "http:" &&
+            ["localhost", "127.0.0.1", "[::1]"].includes(hostname);
+        } catch {
+          isLocalDevelopmentOrigin = false;
+        }
+      }
+
+      if (!origin || allowedOrigins.includes(origin) || isLocalDevelopmentOrigin) {
         callback(null, true);
       } else {
         callback(new Error("Not allowed by CORS"));
@@ -59,6 +74,21 @@ app.get("/", (req, res) => {
 
 // Server
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-  console.log(`Server is running on port ${PORT}`);
-});
+
+async function startServer() {
+  try {
+    await prisma.$connect();
+    console.log("Database connection established.");
+    app.listen(PORT, () => {
+      console.log(`Server is running on port ${PORT}`);
+    });
+  } catch (error) {
+    console.error("Failed to connect to the database:", error);
+    await prisma.$disconnect().catch((disconnectError) => {
+      console.error("Failed to disconnect Prisma after startup error:", disconnectError);
+    });
+    process.exitCode = 1;
+  }
+}
+
+void startServer();

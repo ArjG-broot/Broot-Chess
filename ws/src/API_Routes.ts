@@ -2,9 +2,9 @@ import axios from "axios";
 import { GAME_RESULT, GAME_STATUS, gamedata } from "./Game";
 import { Move } from "chess.js";
 import { GameType } from "./GameManager";
-import dotenv from "dotenv";
+import { loadEnvironment } from "./env";
 
-dotenv.config();
+loadEnvironment();
 axios.defaults.withCredentials=true;
 axios.defaults.baseURL=process.env.BACKEND_URL
 type message = { sender: string; message: string };
