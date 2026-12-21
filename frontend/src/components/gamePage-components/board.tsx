@@ -1,8 +1,38 @@
 import { Chess, Square, SQUARES } from "chess.js";
 import { useEffect, useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
 import { useChessContext, useUserContext } from "../../hooks/contextHook";
 import { boardTheme } from "../../assets/boardtheme";
 import { useGetBestMove } from "../../hooks/getBestMove";
+
+type Board = ({ color: string; type: string } | null)[][];
+// Maps the square a piece arrived on to the square it left
+type LastMove = Partial<Record<Square, Square>>;
+type Promotion = "q" | "r" | "b" | "n";
+
+// Joins only the class names whose condition is true
+const cx = (...classes: unknown[]) => classes.filter(Boolean).join(" ");
+
+// Compares two positions. This works for your moves, bot moves and multiplayer.
+function findMove(before: Board, after: Board): LastMove {
+  const old = before.flat();
+  const now = after.flat();
+  const id = (p: Board[number][number]) => (p ? p.color + p.type : "");
+  const changed = SQUARES.map((_, i) => i).filter((i) => id(old[i]) !== id(now[i]));
+  const arrived = changed.filter((i) => now[i]);
+  const left = changed.filter((i) => !now[i]);
+  const result: LastMove = {};
+  // More than two arrivals means a reset or a new game, not a move
+  if (arrived.length > 2) return result;
+
+  for (const to of arrived) {
+    const from =
+      left.find((i) => id(old[i]) === id(now[to])) ??
+      left.find((i) => id(old[i]) === now[to]!.color + "p"); // promotion
+    if (from !== undefined) result[SQUARES[to]] = SQUARES[from];
+  }
+  return result;
+}
 
 export const ChessBoard = ({ showSquare }: { showSquare: boolean }) => {
   const MOVE = "move";
@@ -13,7 +43,6 @@ export const ChessBoard = ({ showSquare }: { showSquare: boolean }) => {
     chess,
     color,
     roomId,
-    moves,
     boardAppearnce,
     setBoard,
     GameStarted,
@@ -35,6 +64,23 @@ export const ChessBoard = ({ showSquare }: { showSquare: boolean }) => {
   const [validmoves, setValidmoves] = useState<Square[]>([]);
   const [from, setFrom] = useState<null | Square>(null);
   const [bestMove, setBestMove] = useState<BestMove | null>();
+  const [pendingPromotion, setPendingPromotion] = useState<{
+    from: Square;
+    to: Square;
+  } | null>(null);
+
+  const reduceMotion = useReducedMotion();
+  // A dragged piece is already at its target, so it shouldn't slide again
+  const [dropped, setDropped] = useState<Square | null>(null);
+  const [snapshot, setSnapshot] = useState({ board, lastMove: {} as LastMove });
+  if (snapshot.board !== board) {
+    setSnapshot({ board, lastMove: findMove(snapshot.board, board) });
+  }
+  const { lastMove } = snapshot;
+
+  useEffect(() => {
+    console.log("Last move:", lastMove);
+  }, [lastMove]);
 
   useEffect(() => {
     const fetchAndPlayBotMove = async () => {
@@ -49,7 +95,9 @@ export const ChessBoard = ({ showSquare }: { showSquare: boolean }) => {
       setBestMove(move);
       if (chess.turn() !== color && isPlayingBot && !MultiplayerGameStarted) {
         if (isPromoting(chess, move.from as Square, move.to as Square)) {
-          chess.move({ from: move.from, to: move.to, promotion: "q" });
+          const promotion: Promotion =
+            move.p === "r" || move.p === "b" || move.p === "n" ? move.p : "q";
+          chess.move({ from: move.from, to: move.to, promotion });
         } else {
           chess.move({ from: move.from, to: move.to });
         }
@@ -98,21 +146,17 @@ export const ChessBoard = ({ showSquare }: { showSquare: boolean }) => {
     );
   }
 
-  async function sendMove(from: Square, to: Square) {
+  async function sendMove(from: Square, to: Square, promotion?: Promotion) {
+    const promoting = isPromoting(chess, from, to);
+    if (promoting && !promotion) return;
+
     try {
-      if (isPromoting(chess, from as Square, to as Square)) {
-        chess.move({
-          from,
-          to,
-          promotion: "q",
-        });
-      } else {
-        const abc = chess.move({ from, to });
-        console.log(abc);
-      }
+      chess.move({ from, to, ...(promotion ? { promotion } : {}) });
     } catch (error) {
       console.log("Error", error);
+      return;
     }
+
     setBoard(chess.board());
     setShowHint(false);
     //Bot Logic
@@ -136,7 +180,7 @@ export const ChessBoard = ({ showSquare }: { showSquare: boolean }) => {
             type: MOVE,
             payload: {
               gameId: roomId,
-              move: { from, to },
+              move: { from, to, ...(promotion ? { promotion } : {}) },
             },
           })
         );
@@ -147,12 +191,18 @@ export const ChessBoard = ({ showSquare }: { showSquare: boolean }) => {
   }
 
   function handleSquareClick(clickedSquare: Square) {
+    setDropped(null);
     setMove(clickedSquare); // highlight
 
     if (!from) {
       setFrom(clickedSquare);
     } else {
-      sendMove(from, clickedSquare);
+      if (isPromoting(chess, from, clickedSquare)) {
+        setPendingPromotion({ from, to: clickedSquare });
+        setValidmoves([]);
+      } else {
+        void sendMove(from, clickedSquare);
+      }
       setFrom(null);
     }
   }
@@ -168,13 +218,40 @@ export const ChessBoard = ({ showSquare }: { showSquare: boolean }) => {
 
   function handleDrop(draggedTo: Square) {
     if (from) {
-      sendMove(from, draggedTo);
+      if (isPromoting(chess, from, draggedTo)) {
+        setPendingPromotion({ from, to: draggedTo });
+      } else {
+        setDropped(draggedTo);
+        void sendMove(from, draggedTo);
+      }
       setFrom(null);
     }
   }
 
+  function choosePromotion(promotion: Promotion) {
+    if (!pendingPromotion) return;
+
+    const { from, to } = pendingPromotion;
+    setPendingPromotion(null);
+    setDropped(to);
+    void sendMove(from, to, promotion);
+  }
+
+  const theme = boardTheme.find((t) => t.theme === boardAppearnce);
+  const inCheck = chess.inCheck();
+
+  // How far (in squares) a piece has to travel, as seen on screen
+  function slideFrom(to: Square) {
+    const origin = lastMove[to];
+    if (!origin || to === dropped || reduceMotion) return null;
+    const flip = color === "w" ? 1 : -1;
+    const files = origin.charCodeAt(0) - to.charCodeAt(0);
+    const ranks = Number(to[1]) - Number(origin[1]);
+    return { x: `${files * flip * 100}%`, y: `${ranks * flip * 100}%` };
+  }
+
   return (
-    <div className="flex flex-col place-content-center w-[98%] h-fit aspect-square ring-1 shadow-[5px_5px_15px_black] rounded-md overflow-hidden">
+    <div className="relative flex flex-col place-content-center w-[98%] h-fit aspect-square shadow-[5px_5px_15px_black] rounded-md overflow-hidden">
       {rows.map((row, i) => {
         const cols = color === "w" ? row : [...row].reverse();
 
@@ -183,71 +260,134 @@ export const ChessBoard = ({ showSquare }: { showSquare: boolean }) => {
             {cols.map((square, j) => {
               const squareIndex = color === "w" ? i * 8 + j : 63 - (i * 8 + j);
               const squareId = SQUARES[squareIndex];
-              const inCheck = chess.inCheck();
+              const tile = (i + j) % 2 === 0 ? theme?.lightTile : theme?.darkTile;
+              const coordinateColor = tile?.coordinate ?? "text-zinc-800";
 
-              const theme = boardTheme.find((t) => t.theme === boardAppearnce);
-              const lastMove = moves.length && moves[moves.length - 1].to;
+              const isSelected = from === squareId;
+              const isTarget = from !== null && validmoves.includes(squareId);
+              const isLastMoveFrom = Object.values(lastMove).includes(squareId);
+              const isLastMoveTo = Boolean(lastMove[squareId]);
+              const isCheck =
+                inCheck && square?.type === "k" && square.color === chess.turn();
+              const isHint =
+                showHint &&
+                (bestMove?.from === squareId || bestMove?.to === squareId);
+              const isPromotionSource = pendingPromotion?.from === squareId;
+              const promotionMenuPosition =
+                j <= 3 ? "left-full" : "right-full";
+              const slide = slideFrom(squareId);
+
+              // One flat colour per square. The first match wins.
+              const highlight = isCheck
+                ? "bg-red-500/80"
+                : isSelected
+                  ? "bg-lime-400/50"
+                  : isHint
+                    ? "shadow-[inset_0_0_20px_rgb(250,204,21)]"
+                    : isTarget && square
+                      ? "bg-orange-500/50"
+                      : isLastMoveFrom
+                        ? "bg-lime-400/30"
+                        : isLastMoveTo
+                        ? "shadow-[inset_0_0_20px_rgb(132,204,22)]"
+                        : "";
 
               return (
                 <div
-                  key={j}
+                  key={squareId}
                   id={squareId}
                   onDrop={() => handleDrop(squareId)}
                   onDragOver={allowDrop}
                   onClick={() => handleSquareClick(squareId)}
-                  className={`flex-1 aspect-square hover:cursor-pointer ${
-                    (i + j) % 2 == 0
-                      ? `${theme?.lightTile.square} ${theme?.lightTile.hover}`
-                      : `${theme?.darkTile.square} ${theme?.darkTile.hover}`
-                  }${
-                    from && validmoves.includes(squareId)
-                      ? " validHighlight "
-                      : ""
-                  }${
-                    square?.type === "k" &&
-                    square?.color === chess.turn() &&
-                    inCheck
-                      ? " alert"
-                      : ""
-                  } ${
-                    bestMove?.to === squareId && showHint ? " bestMoveTo " : ""
-                  }
-                      ${
-                        bestMove?.from === squareId && showHint
-                          ? " bestMoveFrom "
-                          : ""
-                      }`}
+                  className={cx(
+                    "relative flex-1 aspect-square hover:cursor-pointer",
+                    tile?.square,
+                    tile?.hover
+                  )}
                 >
-                  {showSquare && (
-                    <div className="absolute text-[6px] md:text-[7px] text-zinc-800 font-[900] ml-[2px] pointer-events-none">
-                      {squareId}
+                  {highlight && (
+                    <div className={cx("absolute inset-0 pointer-events-none", highlight)} />
+                  )}
+                  {isTarget && !square && (
+                    <div className="absolute inset-[35%] rounded-full bg-black/20 pointer-events-none" />
+                  )}
+                  {showSquare && j === 0 && (
+                    <div
+                      className={cx(
+                        "absolute left-1 top-0.5 z-30 text-[10px] md:text-xs font-bold leading-none pointer-events-none",
+                        coordinateColor
+                      )}
+                    >
+                      {squareId[1]}
                     </div>
                   )}
-                  {square ? (
+                  {showSquare && i === 7 && (
                     <div
-                      className={`${
-                        from === squareId
-                          ? " bg-blue-200 inset-ring-3 inset-ring-blue-500"
-                          : ""
-                      } ${
-                        lastMove === squareId
-                          ? "bg-radial from-green-200 to-green-400"
-                          : ""
-                      }`}
+                      className={cx(
+                        "absolute right-1 bottom-0.5 z-30 text-[10px] md:text-xs font-bold leading-none pointer-events-none",
+                        coordinateColor
+                      )}
+                    >
+                      {squareId[0]}
+                    </div>
+                  )}
+                  {isPromotionSource && (
+                    <div
+                      className={cx(
+                        "absolute -top-full z-50 flex flex-col gap-1 rounded-xl border-4 p-2 shadow-xl",
+                        theme?.promotion.panel ?? "bg-white border-zinc-700",
+                        promotionMenuPosition
+                      )}
+                      role="dialog"
+                      aria-label="Choose a promotion piece"
+                    >
+                      {(["q", "r", "b", "n"] as const).map((piece) => (
+                        <button
+                          key={piece}
+                          type="button"
+                          aria-label={
+                            piece === "q"
+                              ? "Queen"
+                              : piece === "r"
+                                ? "Rook"
+                                : piece === "b"
+                                  ? "Bishop"
+                                  : "Knight"
+                          }
+                          onClick={() => choosePromotion(piece)}
+                          className={cx(
+                            "size-16 rounded-lg p-1 cursor-pointer md:size-20",
+                            theme?.promotion.option ??
+                              "bg-zinc-100 border-zinc-500 hover:bg-zinc-200"
+                          )}
+                        >
+                          <img
+                            className="size-full"
+                            src={`/media/pieces/${piece}${chess.turn()}.png`}
+                            alt=""
+                          />
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {square && (
+                    <div
+                      key={square.color + square.type}
+                      className={cx("relative h-full w-full", slide ? "z-20" : "z-10")}
                       draggable
                       onDragStart={() => handleDragStart(squareId)}
                     >
-                      <img
-                        className={`${
-                          square.color == "b"
-                            ? "drop-shadow-lg/40"
-                            : "drop-shadow-md/80 z-5"
-                        }`}
+                      <motion.img
+                        className={cx(
+                          "h-full w-full",
+                          square.color === "b" ? "drop-shadow-lg/40" : "drop-shadow-md/80"
+                        )}
                         src={`/media/pieces/${square.type + square.color}.png`}
+                        initial={slide ?? false}
+                        animate={{ x: "0%", y: "0%" }}
+                        transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
                       />
                     </div>
-                  ) : (
-                    " "
                   )}
                 </div>
               );
