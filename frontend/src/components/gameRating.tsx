@@ -10,7 +10,7 @@ export const GameRatings=({Ratings}:{Ratings:Rating})=>{
             <img className="size-16 lg:size-25 drop-shadow-sm/90" src="/media/rapid.png" alt="" />
 
             <div className="flex flex-col text-center">
-            <span className={`font-serif text-zinc-200 text-shadow-sm/50 text-[12px] lg:text-[16px] relative font-[600]`}>Rapid</span>
+            <span className={`font-sans text-zinc-200 text-shadow-sm/50 text-[12px] lg:text-[16px] relative font-[600]`}>Rapid</span>
              <span className={`text-zinc-200 text-shadow-sm/50 text-2xl p-2 font-[800] pt-0`}>{Ratings.rapid}</span>
             </div>
           </div>
@@ -19,7 +19,7 @@ export const GameRatings=({Ratings}:{Ratings:Rating})=>{
             <img className="size-16 lg:size-25 drop-shadow-sm/90" src="/media/blitz.png" alt="" />
 
             <div className="flex flex-col text-center">
-            <span className={`font-serif text-zinc-200 text-shadow-sm/50 text-[12px] lg:text-[16px] relative font-[600]`}>Blitz</span>
+            <span className={`font-sans text-zinc-200 text-shadow-sm/50 text-[12px] lg:text-[16px] relative font-[600]`}>Blitz</span>
              <span className={`text-zinc-200 text-shadow-sm/50 text-2xl p-2 font-[800] pt-0`}>{Ratings.blitz}</span>
             </div>
           </div>
@@ -27,7 +27,7 @@ export const GameRatings=({Ratings}:{Ratings:Rating})=>{
             <img className="size-16 lg:size-25 drop-shadow-sm/90" src="/media/classical.png" alt="" />
 
             <div className="flex flex-col text-center ">
-            <span className={`font-serif text-zinc-200 text-shadow-sm/50 text-[12px] lg:text-[16px] relative font-[600]`}>Daily</span>
+            <span className={`font-sans text-zinc-200 text-shadow-sm/50 text-[12px] lg:text-[16px] relative font-[600]`}>Daily</span>
              <span className={`text-zinc-200 text-shadow-sm/50 text-2xl p-2 font-[800] pt-0`}>{Ratings.daily}</span>
             </div>
           </div>

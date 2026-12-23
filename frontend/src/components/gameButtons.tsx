@@ -14,7 +14,7 @@ export const GameButtons = () => {
           onClick={() => navigate(`/game`)}
         >
           <img className="size-6 m-1 " src="/media/pawn.png" alt="" />
-          <div className="font-serif text-zinc-100 text-lg md:text-2xl">
+          <div className="font-sans text-zinc-100 text-lg md:text-2xl">
             Play Online
           </div>
         </div>
@@ -26,7 +26,7 @@ export const GameButtons = () => {
           className={` ${theme?" bg-zinc-800":" bg-zinc-900"} rounded-lg playButton h-15 md:h-18 hidden lg:flex flex-row items-center justify-center cursor-pointer px-4 shadow-md/50 `}
         >
           <img className="size-6 m-1 " src="/media/blitz.png" alt="" />
-          <div className="font-serif text-zinc-100 text-lg md:text-2xl">
+          <div className="font-sans text-zinc-100 text-lg md:text-2xl">
             Play Blitz
           </div>
         </div>
@@ -40,7 +40,7 @@ export const GameButtons = () => {
             className={` ${theme?" bg-zinc-800":" bg-zinc-900"} rounded-lg playButton h-15 md:h-18 flex flex-1 flex-row items-center justify-center cursor-pointer shadow-md/50 w-[50%] lg:w-full`}
           >
             <img className="size-8 m-1 " src="/media/friends.png" alt="" />
-            <div className="font-serif text-zinc-100 text-md md:text-2xl">
+            <div className="font-sans text-zinc-100 text-md md:text-2xl">
               Play a Friend
             </div>
           </div>
@@ -50,7 +50,7 @@ export const GameButtons = () => {
             setPlayAgainstBot(true)
           }} className={` ${theme?" bg-zinc-800":" bg-zinc-900"} rounded-lg cursor-pointer playButton h-15 flex-1 md:h-18 flex flex-row items-center justify-center shadow-md/50 lg:w-full`}>
             <img className="size-7 m-1 mb-2" src="/media/bot.png" alt="" />
-            <div className="font-serif text-zinc-100 text-md md:text-2xl ">
+            <div className="font-sans text-zinc-100 text-md md:text-2xl ">
               Play Bot
             </div>
           </div>

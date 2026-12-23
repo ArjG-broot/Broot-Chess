@@ -22,7 +22,7 @@ export const GameHistory = ({games}:{games:GamesData[]}) => {
       </div>
 
       <div className="flex flex-col Profile w-full bg-zinc-900">
-        <div className="font-serif flex flex-row text-zinc-200 bg-zinc-950 text-sm font-[500] p-1 gap-2 text-center">
+        <div className="font-sans flex flex-row text-zinc-200 bg-zinc-950 text-sm font-[500] p-1 gap-2 text-center">
           <div className="flex-1">Time</div>
           <div className="flex-5">Player</div>
           <div className="flex-1">Result</div>

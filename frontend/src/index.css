@@ -1,4 +1,7 @@
 @import "tailwindcss";
+@import "./styles/theme.css";
+@import "./styles/typography.css";
+@import "./styles/components.css";
 
 #root {
   z-index: -9999;
@@ -15,17 +18,20 @@ body {
   padding: 0;
   overflow-x: hidden;
   z-index: -1;
-  scrollbar-width: thin;
-  scrollbar-color: #424242 rgb(28, 28, 28);
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  background-color: var(--background);
 }
-::-webkit-scrollbar {
-  width: 6px;
+#root {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
-::-webkit-scrollbar-thumb {
-  border-radius: 8px;
-}
-::-webkit-scrollbar-track {
-  background-color: #f1f1f1;
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
+#root::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 .playButton::before {
@@ -34,7 +40,7 @@ body {
   height: 100%;
   top: 0;
   left: 0;
-  background: rgb(0, 0, 0);
+  background: var(--surface-selected);
   z-index: -1;
   width: 0%;
   transition: 0.3s ease;
@@ -46,7 +52,7 @@ body {
   transition: 0.3s ease;
 }
 .playButton:hover {
-  color: white;
+  color: var(--selected-foreground);
 }
 .playButton:hover .play {
   filter: invert(1) brightness(2) contrast(2);
@@ -111,16 +117,16 @@ body {
 }
 
 .nav.active {
-  background-color: black;
-  color: rgb(229, 229, 229);
+  background-color: var(--surface-selected);
+  color: var(--selected-foreground);
 }
 .nav.active .img {
   filter: invert(1) brightness(2) contrast(2);
 }
 
 .nav:hover {
-  background-color: black;
-  color: rgb(229, 229, 229);
+  background-color: var(--surface-hover);
+  color: var(--foreground);
 }
 .nav:hover .img {
   filter: invert(1) brightness(2) contrast(2);
@@ -135,17 +141,17 @@ body {
 }
 
 .custom-scroll::-webkit-scrollbar-track {
-  background-color: #f1f1f1;
+  background-color: var(--surface-secondary);
 }
 
 /* Firefox support */
 .custom-scroll {
   scrollbar-width: thin;
-  scrollbar-color: #424242 rgb(28, 28, 28);
+  scrollbar-color: var(--border-strong) var(--surface-secondary);
 }
 .custom-scroll-w {
   scrollbar-width: thin;
-  scrollbar-color: #919191 rgb(210, 210, 210);
+  scrollbar-color: var(--border-strong) var(--surface-secondary);
 }
 
 @keyframes heartbeat {

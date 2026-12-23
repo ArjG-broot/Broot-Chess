@@ -6,7 +6,7 @@ import { useUserContext } from "../hooks/contextHook";
 
 const LogInPage = () => {
   const navigate = useNavigate();
-  const { setUser } = useUserContext();
+  const { setUser, theme, setTheme } = useUserContext();
   const [registering, setRegistering] = useState(false);
   const [loading, setLoading] = useState(false);
 
@@ -39,12 +39,13 @@ const LogInPage = () => {
     return;
   }
 
-  const handleSubmit = async (e: React.MouseEvent<HTMLElement>) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setRegistering(true);
     const emailError = validateEmail(formData.email);
     if (emailError) {
       displayError(emailError);
+      return;
     }
 
     try {
@@ -53,7 +54,7 @@ const LogInPage = () => {
 
       console.log("Login successful:", response.data);
     } catch (error) {
-      setError("Login Failed ..!! Please check your entries!");
+      displayError("Login Failed ..!! Please check your entries!");
       console.error("Login failed:", error);
     }
     setRegistering(false);
@@ -99,115 +100,240 @@ const LogInPage = () => {
   }
 
   return (
-    <div className="h-screen w-full relative">
-      <img
+    <div className="min-h-screen w-full relative">
+      <button
+        type="button"
         onClick={() => navigate("/")}
-        className="absolute h-6 w-6 md:h-8 md:w-8 lg:size-6 m-5 drop-shadow-lg z-10 cursor-pointer"
-        src="/media/back.png"
-        alt="back button"
-      />
+        aria-label="Back to landing page"
+        className="ui-button ui-button--ghost ui-button--icon absolute top-4 left-4 z-10"
+      >
+        <img
+          className={`size-5 ${theme ? "" : "invert"}`}
+          src="/media/back.png"
+          alt="back button"
+        />
+      </button>
 
-      <div className="absolute flex flex-row h-full w-full bg-[url(/media/image.png)] bg-cover bg-center bg-no-repeat">
-        <div className="flex flex-col justify-center items-center bg-gradient-to-r from-zinc-300 to-zinc-100 backdrop-blur-md h-full w-full md:w-[50%] ">
+      <div className="flex min-h-screen w-full bg-[url(/media/image.png)] bg-cover bg-center bg-no-repeat">
+        <div className="relative flex w-full md:w-[50%] min-h-screen flex-col items-center justify-center bg-[var(--background)] px-6 py-12 text-[var(--foreground)]">
+          <button
+            type="button"
+            onClick={() => setTheme(!theme)}
+            aria-label={theme ? "Switch to dark theme" : "Switch to light theme"}
+            className="ui-button ui-button--ghost ui-button--icon absolute top-4 right-4 z-10"
+          >
+            {theme ? (
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.75"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="size-5"
+              >
+                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+              </svg>
+            ) : (
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.75"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="size-5"
+              >
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2" />
+                <path d="M12 20v2" />
+                <path d="m4.93 4.93 1.41 1.41" />
+                <path d="m17.66 17.66 1.41 1.41" />
+                <path d="M2 12h2" />
+                <path d="M20 12h2" />
+                <path d="m6.34 17.66-1.41 1.41" />
+                <path d="m19.07 4.93-1.41 1.41" />
+              </svg>
+            )}
+          </button>
           {error && (
-            <div className="bg-red-400 h-10 w-[60%] rounded-lg absolute top-0 mt-5 text-center p-2 text-white ">
+            <div
+              role="alert"
+              className="ui-card absolute top-5 left-1/2 -translate-x-1/2 w-[calc(100%-3rem)] max-w-sm border-[var(--border-strong)] bg-[var(--surface-secondary)] px-4 py-2.5 text-center text-sm text-[var(--foreground)] shadow-[var(--shadow-md)]"
+            >
               {error}
             </div>
           )}
-          <img
-            className="lg:h-16 lg:w-10 md:h-18 md:w-12 h-14 w-9 mb-5 mx-4"
-            src="/media/Broot.png"
-            alt="Broot"
-          />
-          <span className="text-2xl flex md:text-3xl items-end lg:text-4xl font-bold text-zinc-900">
-            LogIn
-          </span>
-          <div className="w-[80%] h-fit flex m-3 text-center justify-center items-center">
-            <form className="flex flex-col w-[90%]" action="">
-              <span className="text-base mb-5 items-end text-zinc-800 font-[600] drop-shadow-lg">
-                Enter your email and a password
+
+          <div className="w-full max-w-sm flex flex-col">
+            <div className="flex flex-col items-center text-center mb-6">
+              <div className="mb-4 flex size-12 items-center justify-center">
+                <img
+                  className={`h-10 w-5 ${theme ? "" : "invert"}`}
+                  src="/media/Broot.png"
+                  alt="BrootChess"
+                />
+              </div>
+              <h1 className="text-2xl font-semibold tracking-tight text-[var(--foreground)]">
+                Login to your account
+              </h1>
+              <p className="mt-1.5 text-sm text-[var(--foreground-muted)]">
+                Enter your email below to login to your account.
+              </p>
+            </div>
+
+            <div className="flex flex-col gap-3">
+              <button
+                type="button"
+                onClick={(e) => handleGoogle(e)}
+                className="ui-button ui-button--outline ui-button--lg w-full"
+              >
+                <img
+                  className="size-4 shrink-0"
+                  src="/media/google.png"
+                  alt=""
+                />
+                <span>Login with Google</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={(e) => handleGuest(e)}
+                disabled={loading}
+                className="ui-button ui-button--outline ui-button--lg w-full"
+              >
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.75"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="size-4 shrink-0 text-[var(--foreground-muted)]"
+                >
+                  <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+                  <circle cx="12" cy="7" r="4" />
+                </svg>
+                <span>{loading ? "Signing in as Guest..." : "Continue as Guest"}</span>
+              </button>
+            </div>
+
+            <div className="my-6 flex items-center gap-3">
+              <hr className="ui-divider flex-1" />
+              <span className="text-xs text-[var(--foreground-muted)]">
+                Or continue with
               </span>
-              <div className="bg-white pl-2 rounded-t-lg border-1 border-zinc-400 border-b-transparent">
+              <hr className="ui-divider flex-1" />
+            </div>
+
+            <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="email"
+                  className="text-sm font-medium text-[var(--foreground)]"
+                >
+                  Email
+                </label>
                 <input
-                  className="emailInput w-full h-10 lg:h-14 lg:text-[18px] p-2 focus:outline-none"
-                  placeholder="Email"
-                  type="text"
+                  className="ui-input w-full"
+                  placeholder="you@example.com"
+                  type="email"
                   name="email"
                   id="email"
                   value={formData.email}
                   onChange={handleChange}
-                  autoComplete="off"
+                  autoComplete="email"
                 />
               </div>
-              <div className="bg-white pl-2 rounded-b-lg flex flex-row border-t-transparent border-1 border-zinc-400">
-                <input
-                  className="passInput w-[90%] h-10 lg:h-14 lg:text-[18px] p-2 focus:outline-none"
-                  placeholder="Password"
-                  type={passwordType}
-                  name="password"
-                  id="password"
-                  value={formData.password}
-                  onChange={(e) => handleChange(e)}
-                  autoComplete="off"
-                />
-                <button className="cursor-pointer" onClick={handlePasswordType}>
-                  <img
-                    className="size-6 mx-4"
-                    src={`./media/${
-                      passwordType === "password" ? "eyeClosed" : "eye"
-                    }.png`}
-                    alt=""
+
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="password"
+                  className="text-sm font-medium text-[var(--foreground)]"
+                >
+                  Password
+                </label>
+                <div className="relative flex items-center">
+                  <input
+                    className="ui-input w-full pr-10"
+                    placeholder="Enter your password"
+                    type={passwordType}
+                    name="password"
+                    id="password"
+                    value={formData.password}
+                    onChange={handleChange}
+                    autoComplete="current-password"
                   />
-                </button>
+                  <button
+                    type="button"
+                    onClick={handlePasswordType}
+                    aria-label={
+                      passwordType === "password"
+                        ? "Show password"
+                        : "Hide password"
+                    }
+                    className="absolute right-2.5 flex items-center justify-center rounded p-1 text-[var(--foreground-muted)] hover:text-[var(--foreground)] cursor-pointer"
+                  >
+                    {passwordType === "password" ? (
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.75"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        className="size-4"
+                      >
+                        <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
+                        <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
+                        <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
+                        <line x1="2" x2="22" y1="2" y2="22" />
+                      </svg>
+                    ) : (
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.75"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        className="size-4"
+                      >
+                        <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                        <circle cx="12" cy="12" r="3" />
+                      </svg>
+                    )}
+                  </button>
+                </div>
               </div>
 
               <button
-                onClick={(e) => handleSubmit(e)}
-                className="playButton text-center  md:px-15 lg:px-20 h-fit items-center  bg-zinc-800 px-10 py-2 my-2 rounded-lg shadow-lg/30 text-zinc-100 font-serif cursor-pointer hover:shadow-white "
+                type="submit"
+                disabled={registering}
+                className="ui-button ui-button--primary ui-button--lg mt-1 w-full"
               >
-                {!registering ? (
-                  <div className="text-sm md:text-md lg:text-lg ">Submit</div>
-                ) : (
-                  <div className="flex flex-row justify-center text-sm md:text-md lg:text-lg">
-                    Logging In...
-                  </div>
-                )}
+                {registering ? "Logging in..." : "Log in"}
               </button>
             </form>
-          </div>
-          <div className=" items-end text-sm font-serif text-zinc-800 font-[600] drop-shadow-lg">
-            Play as guest OR login with Google
-          </div>
-          <div className="flex flex-row w-[80%] lg:w-[65%]">
-            <button
-              onClick={(e) => handleGuest(e)}
-              className="flex text-sm rounded-lg w-full lg:text-base md:px-5 lg:px-10 h-fit justify-center items-center  bg-zinc-500 px-10 py-3 m-3 shadow-lg/30 text-zinc-100 text-shadow-xs/90 font-bold cursor-pointer hover:shadow-lg/50 duration-200 "
-            >
-              {loading ? <div>Signing Up...</div> : <span> Guest</span>}
-            </button>
-            <button
-              onClick={(e) => handleGoogle(e)}
-              className="flex text-sm rounded-lg w-full lg:text-base md:px-5 lg:px-10 h-fit justify-center items-center  bg-zinc-500 px-10 py-3 m-3 shadow-lg/30 text-zinc-100 text-shadow-xs/90 font-bold cursor-pointer hover:shadow-lg/50 duration-200 "
-            >
-              <img
-                className="h-4 w-4 mr-3 drop-shadow-sm/50"
-                src="/media/google.png"
-                alt="google"
-              />
-              <span> Google</span>
-            </button>
-          </div>
-          <div className="text-[12px] font-serif text-zinc-600">
-            Register a new Account...{" "}
-            <button
-              className="text-blue-800 cursor-pointer"
-              onClick={() => navigate("/signUp")}
-            >
-              SignUp
-            </button>
+
+            <p className="mt-6 text-center text-sm text-[var(--foreground-muted)]">
+              Don&apos;t have an account?{" "}
+              <button
+                type="button"
+                className="font-medium text-[var(--foreground)] underline underline-offset-4 hover:opacity-80 cursor-pointer"
+                onClick={() => navigate("/signUp")}
+              >
+                Sign up
+              </button>
+            </p>
           </div>
         </div>
-        <div className="hidden md:flex h-full md:w-[50%] bg-black/70"></div>
+        <div className="hidden md:flex md:w-[50%] min-h-screen bg-black/70" />
       </div>
     </div>
   );

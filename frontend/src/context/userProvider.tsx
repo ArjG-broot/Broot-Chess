@@ -1,4 +1,10 @@
-import React, { createContext, useState, useEffect, ReactNode } from "react";
+import React, {
+  createContext,
+  useState,
+  useEffect,
+  useLayoutEffect,
+  ReactNode,
+} from "react";
 import axios from "axios";
 import { z } from "zod";
 
@@ -76,11 +82,21 @@ export const UserContextProvider = ({ children }: { children: ReactNode }) => {
   const [friends, setFriends] = useState<User[]>([]);
   const [games, setGames] = useState<GamesData[]>([]);
   const [reloadData,setReloadData] = useState(false);
-  const [theme,setTheme] = useState<boolean>(localStorage.getItem("theme")==="false");
+  const [theme, setTheme] = useState<boolean>(() => {
+    const storedTheme = localStorage.getItem("theme");
+
+    if (storedTheme === "light" || storedTheme === "false") return true;
+    if (storedTheme === "dark" || storedTheme === "true") return false;
+    return true;
+  });
   const [Ratings,setRatings]=useState<Rating>({rapid:500,blitz:500,daily:500})
   const [isPlayingBot,setIsPlayingBot]=useState(false)
 
-  
+  useLayoutEffect(() => {
+    const activeTheme = theme ? "light" : "dark";
+    document.documentElement.dataset.theme = activeTheme;
+    localStorage.setItem("theme", activeTheme);
+  }, [theme]);
 
 useEffect(() => {
   if (!user) return;
